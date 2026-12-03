@@ -2075,7 +2075,16 @@ class SphinxRenderer(metaclass=NodeVisitor):
     def visit_codeline(self, node: parser.Node_codelineType) -> list[nodes.Node]:
         return self.render_iterable(node.highlight)
 
-    visit_highlight = node_handler(parser.Node_highlightType)(render_tagged_iterable)
+    @node_handler(parser.Node_highlightType)
+    def visit_highlight(self, node: parser.Node_highlightType) -> list[nodes.Node]:
+        output: list[nodes.Node] = []
+        for entry in node:
+            if isinstance(entry, str):
+                # Keep whitespace-only strings (indentation), unlike render_string()
+                output.append(nodes.Text(entry))
+            else:
+                output.extend(self.render_tagged(entry))
+        return output
 
     def _nested_inline_parse_with_titles(self, content, node) -> str:
         """

@@ -34,3 +34,14 @@ void with_unannotated_cmake_code_block();
  * @endcode
  */
 void with_annotated_cmake_code_block();
+
+/** A function with a code block whose lines start with indentation followed by a keyword.
+ *
+ * @code{.c}
+ * struct point {
+ *   int x;
+ *   int y;
+ * };
+ * @endcode
+ */
+void with_indented_code_block();

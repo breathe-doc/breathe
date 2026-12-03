@@ -35,5 +35,16 @@ foreach(element ${user_list})
 endforeach()</literal_block>
             </desc_content>
         </desc>
+        <index entries="['single',\ 'with_indented_code_block\ (C++\ function)',\ '_CPPv424with_indented_code_blockv',\ '',\ None]"></index>
+        <desc classes="cpp function" desctype="function" domain="cpp" objtype="function">
+            <desc_signature classes="sig sig-object cpp"><desc_signature_line><target></target><desc_sig_keyword_type classes="kt">void</desc_sig_keyword_type><desc_sig_space classes="w"> </desc_sig_space><desc_name classes="sig-name descname"><desc_sig_name classes="n">with_indented_code_block</desc_sig_name></desc_name><desc_parameterlist></desc_parameterlist></desc_signature_line></desc_signature>
+            <desc_content>
+                <paragraph>A function with a code block whose lines start with indentation followed by a keyword. </paragraph>
+                <literal_block language="c" linenos="False">struct point {
+  int x;
+  int y;
+};</literal_block>
+            </desc_content>
+        </desc>
     </container>
 </document>
