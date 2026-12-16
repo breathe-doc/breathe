@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from shlex import quote
 from typing import TYPE_CHECKING
 
+from breathe.project import ProjectError
+
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from typing import Callable
 
     from breathe.project import AutoProjectInfo, ProjectInfoFactory
@@ -58,15 +60,40 @@ class AutoDoxygenProcessHandle:
         doxygen_options: Mapping[str, str],
         doxygen_aliases: Mapping[str, str],
     ) -> None:
+        if not isinstance(projects_source, Mapping):
+            raise ProjectError(
+                "breathe_projects_source must be a dictionary mapping project names to "
+                "(folder, files) pairs"
+            )
+
         project_files: dict[str, ProjectData] = {}
 
         # First collect together all the files which need to be doxygen processed for each project
         for project_name, file_structure in projects_source.items():
+            if (
+                isinstance(file_structure, (str, bytes))
+                or not isinstance(file_structure, Sequence)
+                or len(file_structure) != 2
+            ):
+                raise ProjectError(
+                    f"breathe_projects_source[{project_name!r}] must be a (folder, files) pair, "
+                    f"got {file_structure!r}"
+                )
             folder, contents = file_structure
+            if not isinstance(folder, (str, os.PathLike)):
+                raise ProjectError(
+                    f"breathe_projects_source[{project_name!r}] folder must be a path string, "
+                    f"got {folder!r}"
+                )
+            if isinstance(contents, (str, bytes)) or not isinstance(contents, Iterable):
+                raise ProjectError(
+                    f"breathe_projects_source[{project_name!r}] files must be a sequence of "
+                    f"filenames, got {contents!r}"
+                )
             auto_project_info = self.project_info_factory.create_auto_project_info(
-                project_name, folder
+                project_name, os.fspath(folder)
             )
-            project_files[project_name] = ProjectData(auto_project_info, contents)
+            project_files[project_name] = ProjectData(auto_project_info, list(contents))
 
         # Iterate over the projects and generate doxygen xml output for the files for each one into
         # a directory in the Sphinx build area
