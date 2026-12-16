@@ -35,7 +35,7 @@ def update(app: Sphinx, source_file: str | os.PathLike[str]) -> None:
     if not hasattr(app.env, "breathe_file_state"):
         app.env.breathe_file_state = {}  # type: ignore[attr-defined]
 
-    norm_source_file = Path(source_file).resolve().as_posix()
+    norm_source_file = Path(os.path.abspath(source_file)).as_posix()
     new_mtime = _getmtime(norm_source_file)
     _mtime, docnames = app.env.breathe_file_state.setdefault(  # type: ignore[attr-defined]
         norm_source_file, (new_mtime, set())

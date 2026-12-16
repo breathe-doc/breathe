@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os.path
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,4 +19,4 @@ def resolve_path(app: Sphinx, directory: str, filename: str):
     path is relative, then it is relative to the conf.py directory.
     """
 
-    return Path(app.confdir, directory, filename).resolve()
+    return Path(os.path.abspath(Path(app.confdir, directory, filename)))

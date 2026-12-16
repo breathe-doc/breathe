@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os.path
 import re
 import textwrap
 from collections import defaultdict
@@ -2835,7 +2836,9 @@ class SphinxRenderer(metaclass=NodeVisitor):
             # Use self.project_info.project_path as the XML_OUTPUT path, and
             # make it absolute with consideration to the conf.py path
             project_path = self.project_info.project_path()
-            dot_file_path = Path(self.app.confdir, project_path, dot_file_path).resolve()
+            dot_file_path = Path(
+                os.path.abspath(Path(self.app.confdir, project_path, dot_file_path))
+            )
         try:
             dotcode = dot_file_path.read_text(encoding="utf-8")
             if not dotcode.rstrip("\n"):
