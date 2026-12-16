@@ -202,12 +202,17 @@ class ProjectInfoFactory:
         """
 
         name = options.get("project", self.app.config.breathe_default_project)
-        if name is None:
+        if not name:
             raise NoDefaultProjectError(
                 "No breathe_default_project config setting to fall back on "
                 "for directive with no 'project' or 'path' specified."
             )
-        return self.project_info_for_auto_store[name]
+        try:
+            return self.project_info_for_auto_store[name]
+        except KeyError:
+            raise ProjectError(
+                "Unable to find project '%s' in breathe_projects_source dictionary" % name
+            )
 
     def create_auto_project_info(self, name: str, source_path) -> AutoProjectInfo:
         key = source_path
