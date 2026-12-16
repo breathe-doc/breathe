@@ -48,7 +48,7 @@ class AutoProjectInfo:
         projects conf.py directory as specified in the breathe_projects_source config variable.
         """
 
-        return Path(self.app.confdir, self._source_path, file_).resolve()
+        return Path(os.path.abspath(Path(self.app.confdir, self._source_path, file_)))
 
     def create_project_info(self, project_path):
         """Creates a proper ProjectInfo object based on the information in this AutoProjectInfo"""
