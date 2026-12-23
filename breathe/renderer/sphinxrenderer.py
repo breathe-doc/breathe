@@ -1948,14 +1948,22 @@ class SphinxRenderer(metaclass=NodeVisitor):
         Doxygen command mapping to XML element name:
         @section == sect1, @subsection == sect2, @subsubsection == sect3
         """
+        # Doxygen 1.12+ wraps a section that skips a heading level in untitled
+        # placeholder sections. Render only their content.
+        if node.title is None:
+            return self.render_tagged_iterable(node)
+
         # sect2 and sect3 elements can appear outside of sect1/sect2 elements so
         # we need to check how deep we actually are
         actual_d = 0
         assert self.context
         for n in self.context.node_stack[1:]:
-            if isinstance(
-                n.value,
-                (parser.Node_docSect1Type, parser.Node_docSect2Type, parser.Node_docSect3Type),
+            if (
+                isinstance(
+                    n.value,
+                    (parser.Node_docSect1Type, parser.Node_docSect2Type, parser.Node_docSect3Type),
+                )
+                and n.value.title is not None
             ):
                 actual_d += 1
 

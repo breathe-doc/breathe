@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import os
 from typing import TYPE_CHECKING
 
@@ -108,6 +109,15 @@ class MockContext:
 
     def create_child_context(self, attribute, tag):
         return self
+
+
+class NestingMockContext(MockContext):
+    """A mock context that keeps track of the parent nodes."""
+
+    def create_child_context(self, attribute, tag):
+        child = copy.copy(self)
+        child.node_stack = [renderer.TaggedNode(tag, attribute), *self.node_stack]
+        return child
 
 
 class MockTargetHandler:
@@ -225,6 +235,7 @@ def render(
     show_define_initializer=False,
     dox_parser=None,
     options=[],
+    context_class=MockContext,
 ):
     """Render Doxygen *member_def* with *renderer_class*."""
 
@@ -245,7 +256,7 @@ def render(
         dox_parser,
         (lambda nstack: True),
     )
-    r.context = MockContext(app, [renderer.TaggedNode(None, member_def)], domain, options)
+    r.context = context_class(app, [renderer.TaggedNode(None, member_def)], domain, options)
     return r.render(member_def)
 
 
@@ -604,3 +615,27 @@ def test_cxx11_extended_friend(app):
     )
     signature = find_node(render(app, member_def), "desc_signature")
     assert signature.astext() == "friend Outer"
+
+
+def test_render_untitled_sections(app):
+    # Doxygen 1.12+ wraps a section that skips a heading level in untitled
+    # placeholder sections. These must not show up in the output.
+    def title(text):
+        return parser.Node_docTitleType([text])
+
+    sect3 = parser.Node_docSect3Type([], id="c", title=title("Header 3"))
+    placeholder2 = parser.Node_docSect2Type([parser.TaggedValue("sect3", sect3)], id="b")
+    sect1 = parser.Node_docSect1Type(
+        [parser.TaggedValue("sect2", placeholder2)], id="a", title=title("Header 1")
+    )
+    placeholder1 = parser.Node_docSect1Type([parser.TaggedValue("sect2", placeholder2)], id="d")
+    description = parser.Node_descriptionType([
+        parser.TaggedValue("sect1", sect1),
+        parser.TaggedValue("sect1", placeholder1),
+    ])
+
+    result = render(app, description, context_class=NestingMockContext)
+
+    assert [n.astext() for n in find_nodes(result, "title")] == ["Header 1"]
+    assert len(find_nodes(result, "section")) == 1
+    assert [n.astext() for n in find_nodes(result, "emphasis")] == ["Header 3", "Header 3"]
