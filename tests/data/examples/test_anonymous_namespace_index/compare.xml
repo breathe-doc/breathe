@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet href="../../docutils.css"?>
+<document>
+    <index></index>
+    <desc classes="cpp type" desctype="type" domain="cpp" objtype="type">
+        <desc_signature classes="sig sig-object cpp"><desc_signature_line><target></target><desc_sig_keyword classes="k">namespace</desc_sig_keyword><desc_sig_space classes="w"> </desc_sig_space><desc_name classes="sig-name descname"><desc_sig_name classes="n">[anonymous]</desc_sig_name></desc_name></desc_signature_line></desc_signature>
+        <desc_content>
+            <paragraph>Only visible in this file. </paragraph>
+        </desc_content>
+    </desc>
+    <desc domain="cpp" objtype="file">
+        <desc_signature classes="sig sig-object cpp"><target></target><emphasis>file</emphasis> <desc_name classes="sig-name descname">anonymous_namespace_index.hpp</desc_name></desc_signature>
+        <desc_content>
+        </desc_content>
+    </desc>
+</document>

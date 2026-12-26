@@ -99,6 +99,22 @@ def strip_legacy_qualifiers(x):
     return QUALIFIERS_TO_REMOVE.sub("", x)
 
 
+# Doxygen's name for an anonymous namespace when EXTRACT_ANON_NSPACES is enabled
+ANONYMOUS_NAMESPACE = re.compile(r"\banonymous_namespace\{([^}]*)\}")
+
+
+def replace_anonymous_namespaces(declaration: str) -> str:
+    """Turn Doxygen's names for anonymous namespaces into names that Sphinx can parse.
+
+    ``anonymous_namespace{file.cpp}`` isn't a valid C++ identifier. Sphinx treats an identifier
+    that starts with "@" as an anonymous entity and displays it as "[anonymous]". The file name is
+    kept so the anonymous namespaces of different files stay distinct.
+    """
+    return ANONYMOUS_NAMESPACE.sub(
+        lambda m: "@anonymous_namespace_" + re.sub(r"[^a-zA-Z0-9_]", "_", m[1]), declaration
+    )
+
+
 class WithContext:
     def __init__(self, parent: SphinxRenderer, context: RenderContext):
         self.context = context
@@ -886,7 +902,7 @@ class SphinxRenderer(metaclass=NodeVisitor):
                 contentnode.extend(self.description(node))
 
             content_callback = content
-        declaration = declaration.replace("\n", " ")
+        declaration = replace_anonymous_namespaces(declaration.replace("\n", " "))
         nodes_ = self.run_directive(obj_type, declaration, content_callback, options)
 
         assert self.app.env is not None
@@ -1369,10 +1385,15 @@ class SphinxRenderer(metaclass=NodeVisitor):
             # Pretend that the signature is being rendered in context of the
             # definition, for proper domain detection
             names = self.get_qualification()
+            name = nodeDef.compoundname
+            if not name:
+                # Doxygen 1.9.7 and 1.9.8 leave the name of an anonymous namespace empty here, but
+                # not in the index, where it's something like "@0".
+                name = node.name if isinstance(node, parser.Node_CompoundType) else "@0"
             if self.nesting_level == 0:
-                names.extend(nodeDef.compoundname.split("::"))
+                names.extend(name.split("::"))
             else:
-                names.append(nodeDef.compoundname.split("::")[-1])
+                names.append(name.split("::")[-1])
             declaration = self.join_nested_name(names)
 
             display_obj_type = "namespace" if self.get_domain() != "py" else "module"
