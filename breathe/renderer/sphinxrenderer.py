@@ -1750,7 +1750,7 @@ class SphinxRenderer(metaclass=NodeVisitor):
 
             # Use rubric for the title because, unlike the docutils element "section",
             # it doesn't interfere with the document structure.
-            idtext = text.replace(" ", "-").lower()
+            idtext = re.sub(r"\s", "-", text, flags=re.ASCII).lower()
             rubric = nodes.rubric(
                 text=text,
                 classes=["breathe-sectiondef-title"],
@@ -3057,7 +3057,26 @@ class SphinxRenderer(metaclass=NodeVisitor):
         return self.render(node, None, tag) if node is not None else []
 
 
+def _register_section_ids(app: Sphinx, doctree: nodes.document) -> None:
+    # Sections can be reordered after rendering. Allocate anchors in document
+    # order, once all explicit targets are known, without consuming generic IDs.
+    next_suffix: dict[str, int] = {}
+    for rubric in doctree.findall(nodes.rubric):
+        if "breathe-sectiondef-title" not in rubric["classes"] or not rubric["ids"]:
+            continue
+        base = rubric["ids"][0]
+        candidate = base
+        suffix = next_suffix.get(base, 1)
+        while candidate in doctree.ids and doctree.ids[candidate] is not rubric:
+            candidate = f"{base}-{suffix}"
+            suffix += 1
+        next_suffix[base] = suffix
+        rubric["ids"][0] = candidate
+        doctree.set_id(rubric)
+
+
 def setup(app: Sphinx) -> None:
+    app.connect("doctree-read", _register_section_ids)
     app.add_config_value("breathe_debug_trace_directives", False, "")
     app.add_config_value("breathe_debug_trace_doxygen_ids", False, "")
     app.add_config_value("breathe_debug_trace_qualification", False, "")
