@@ -249,6 +249,55 @@ def render(
     return r.render(member_def)
 
 
+@pytest.fixture
+def section_document(app):
+    app.setup_extension("breathe")
+    app.env.temp_data["docname"] = "mock-doc"
+    return MockState(app).document
+
+
+def test_section_title_ids_follow_document_order(app, section_document):
+    section = parser.Node_sectiondefType(
+        kind=parser.DoxSectionKind.public_func,
+        description=parser.Node_descriptionType(["Description"]),
+    )
+    document = section_document
+    second = find_node(render(app, section), "rubric")
+    first = find_node(render(app, section), "rubric")
+    document.extend([first, second])
+    anchor = "breathe-section-title-public-functions"
+    target = nodes.target(ids=[anchor + "-1"])
+    document.note_explicit_target(target)
+    app.emit("doctree-read", document)
+
+    assert first["ids"] == [anchor]
+    assert second["ids"] == [anchor + "-2"]
+    assert document.ids[anchor + "-1"] is target
+    assert document.ids[anchor + "-2"] is second
+    assert "id1" not in document.ids
+
+
+def test_custom_section_titles_with_existing_target(app, section_document):
+    document = section_document
+    for header in ("Custom\nGroup", "Custom\tGroup"):
+        section = parser.Node_sectiondefType(
+            kind=parser.DoxSectionKind.user_defined,
+            header=header,
+            description=parser.Node_descriptionType(["Description"]),
+        )
+        document.extend(render(app, section))
+    anchor = "breathe-section-title-custom-group"
+    target = nodes.target(ids=[anchor])
+    document.note_explicit_target(target)
+    app.emit("doctree-read", document)
+
+    assert document.ids[anchor] is target
+    assert [r["ids"] for r in document.findall(nodes.rubric)] == [
+        [anchor + "-1"],
+        [anchor + "-2"],
+    ]
+
+
 def test_render_func(app):
     member_def = parser.Node_memberdefType(
         kind=parser.DoxMemberKind.function,
